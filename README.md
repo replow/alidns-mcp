@@ -1,5 +1,7 @@
 # 阿里云 DNS MCP 服务
 
+[![test](https://github.com/replow/alidns-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/replow/alidns-mcp/actions/workflows/test.yml)
+
 基于 Python 3.12+、官方 MCP SDK 1.30.0 Streamable HTTP，以及阿里云 DNS SDK `alibabacloud-alidns20150109` 4.6.1 和 `alibabacloud-credentials` 1.0.12 的单租户私有服务。通过域名精确白名单限制可操作范围；写操作采用先规划、后提交的两步流程。
 
 ## 安全边界与限制
