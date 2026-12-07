@@ -1,0 +1,29 @@
+services:
+  alidns-mcp:
+    build: .
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      MCP_BIND_HOST: 0.0.0.0
+      ALIDNS_DB_PATH: /data/state.sqlite3
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - alidns_state:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  alidns_state:

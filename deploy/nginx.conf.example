@@ -1,0 +1,47 @@
+# 在 nginx.conf 的 http {} 中包含本文件；不要放进已有的 server {}。
+# 将全部 dns-mcp.example.com 和证书路径替换为实际值。
+# 本机 Nginx -> 本机 127.0.0.1:8000；后端不可直接对公网暴露。
+limit_req_zone $binary_remote_addr zone=alidns_mcp_limit:10m rate=10r/s;
+
+server {
+    listen 80;
+    server_name dns-mcp.example.com;
+    return 308 https://dns-mcp.example.com$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name dns-mcp.example.com;
+
+    ssl_certificate     /etc/nginx/certs/dns-mcp.example.com/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/dns-mcp.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # 限制请求速率；若 Nginx 位于可信代理之后，需先正确配置 real_ip，
+    # 只信任实际代理地址，否则不能依据客户端提供的 X-Forwarded-For 限流。
+    limit_req zone=alidns_mcp_limit burst=20 nodelay;
+    limit_req_status 429;
+    client_max_body_size 1m;
+
+    location = /mcp {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 3600s;
+    }
+
+    # 无鉴权，仅返回 ok；如无需公网探活，可另行限制来源。
+    location = /healthz {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / { return 404; }
+}
